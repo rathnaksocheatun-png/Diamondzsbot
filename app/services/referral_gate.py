@@ -145,8 +145,8 @@ def admin_text(tg_id: int, info: dict) -> str:
 
 def admin_kb(tg_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✅ Approve", callback_data=f"refok:{tg_id}"),
-        InlineKeyboardButton(text="❌ Reject", callback_data=f"refno:{tg_id}"),
+        InlineKeyboardButton(text="✅ Approve", callback_data=f"refok:{tg_id}", style="success"),
+        InlineKeyboardButton(text="❌ Reject", callback_data=f"refno:{tg_id}", style="danger"),
     ]])
 
 
