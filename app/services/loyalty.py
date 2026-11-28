@@ -166,6 +166,12 @@ async def reward_for_order(db: Database, order_id: int) -> Optional[dict]:
                 or o["price_cents"] < cfg["min_cents"] or o["referred_by"] == o["user_id"]):
             return None
         friend_id, referrer_id, reward = o["user_id"], o["referred_by"], cfg["reward_cents"]
+        # Referral approval gate: only an inviter approved by an admin earns rewards.
+        cur = await conn.execute("SELECT referral_status FROM users WHERE id = ?", (referrer_id,))
+        gate = await cur.fetchone()
+        await cur.close()
+        if gate is None or gate["referral_status"] != "approved":
+            return None
         cur = await conn.execute("SELECT 1 FROM referral_rewards WHERE friend_id = ?", (friend_id,))
         paid_before = await cur.fetchone()
         await cur.close()
