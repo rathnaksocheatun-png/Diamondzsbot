@@ -531,7 +531,45 @@ function lvlCard(a){var v=a.level;if(!v)return null;var c=el("div","card lvl"),h
  var sp=el("div","lvs");sp.appendChild(el("div","sub",T("lvSpent")));sp.appendChild(el("div","nm",money(v.spent_cents)));h.appendChild(sp);c.appendChild(h);
  var bar=el("div","bar"),i=el("i");i.style.width=v.progress+"%";bar.appendChild(i);c.appendChild(bar);
  c.appendChild(el("div","sub",v.next_name?T("lvNext").replace("{r}",money(v.remaining_cents)).replace("{n}",v.next_icon+" "+v.next_name)+(v.next_bonus_cents>0?T("lvBonus").replace("{b}",money(v.next_bonus_cents)):""):T("lvMax")));return c}
-function refCard(a){var r=a.referral;if(!r||!r.active||!r.link)return null;var c=el("div","card ref");
+Object.assign(S,{refLock:["🔒 Link នឹងបង្ហាញក្រោយ Admin អនុម័ត","🔒 Your link appears after Admin approval"],
+ refReg:["🌐 ចុះឈ្មោះនៅ Website","🌐 Register on the website"],
+ refApply:["✅ ខ្ញុំបានចុះឈ្មោះហើយ","✅ I have registered"],
+ refUser:["Username ក្នុង Website","Website username"],
+ refSend:["ដាក់ពាក្យ","Submit"],
+ refPend:["⏳ កំពុងរង់ចាំ Admin ពិនិត្យ","⏳ Waiting for Admin review"],
+ refRej:["❌ សំណើមិនត្រូវបានអនុម័ត","❌ Your request was not approved"],
+ refRsn:["មូលហេតុ","Reason"],
+ refRefresh:["🔄 ពិនិត្យម្តងទៀត","🔄 Check again"],
+ refNoMore:["អ្នកបានដាក់ពាក្យអស់ចំនួនកំណត់។ សូមទាក់ទង Admin។","You used all your attempts. Please contact Admin."],
+ refSubmitted:["Username ដែលបានដាក់","Submitted username"],
+ refHow:["១) ចុះឈ្មោះនៅ Website  ២) ចុចប៊ូតុងខាងក្រោម រួចវាយ Username  ៣) រង់ចាំ Admin អនុម័ត","1) Register on the website  2) Tap the button below and type your username  3) Wait for Admin approval"]});
+Object.assign(E,{invalid_username:["Username មិនត្រឹមត្រូវ (៣-៣២ តួ មិនមានដកឃ្លា)។","Invalid username (3-32 characters, no spaces)."],
+ username_taken:["Username នេះត្រូវបានប្រើរួចហើយ។","This username is already used."],
+ already_pending:["សំណើរបស់អ្នកកំពុងរង់ចាំ។","Your request is already waiting."],
+ already_approved:["អ្នកត្រូវបានអនុម័តរួចហើយ។","You are already approved."],
+ too_many:["អ្នកបានដាក់ពាក្យអស់ចំនួនកំណត់។","You used all your attempts."]});
+function openSite(u){if(!u)return;if(tg&&tg.openLink)tg.openLink(u);else window.open(u,"_blank")}
+function refSheet(){var b=mk();b.appendChild(el("h3","",T("refApply")));b.appendChild(el("label","",T("refUser")));
+ var u=el("input");u.maxLength=32;u.autocapitalize="off";u.autocomplete="off";b.appendChild(u);
+ var m=el("div","msg");b.appendChild(m);var go=el("button","btn w",T("refSend"));b.appendChild(go);
+ var no=el("button","btn alt w",T("close"));no.onclick=shut;b.appendChild(no);
+ function bad(k){go.disabled=false;m.textContent=(E[k]||E.error)[st.lang];m.className="msg err"}
+ go.onclick=function(){var v=u.value.trim();if(v.length<3){bad("invalid_username");return}go.disabled=true;m.textContent="…";m.className="msg";
+  api("/api/referral_apply",{web_username:v}).then(function(d){if(d.ok){shut();st.acct=null;draw();account()}else bad(d.error)}).catch(function(){bad("error")})}}
+function gateCard(r,g){var c=el("div","card ref");c.appendChild(el("div","nm","🎁 "+T("refT")));
+ c.appendChild(el("div","sub",T("refD").replace("{m}",money(r.min_cents)).replace("{r}",money(r.reward_cents))));
+ c.appendChild(el("div","rlink",T("refLock")));
+ if(g.status==="pending"){c.appendChild(el("div","sub",T("refPend")));
+  if(g.web_username)c.appendChild(el("div","sub",T("refSubmitted")+": "+g.web_username));
+  var rf=el("button","btn alt w",T("refRefresh"));rf.onclick=function(){st.acct=null;draw();account()};c.appendChild(rf);return c}
+ if(g.status==="rejected"){c.appendChild(el("div","msg err",T("refRej")));
+  if(g.reject_reason)c.appendChild(el("div","sub",T("refRsn")+": "+g.reject_reason))}
+ else c.appendChild(el("div","sub",T("refHow")));
+ var br=el("div","rbtn"),reg=el("button","btn s alt",T("refReg"));reg.onclick=function(){openSite(g.site_url)};br.appendChild(reg);
+ if(g.attempts_left>0){var ap=el("button","btn s",T("refApply"));ap.onclick=refSheet;br.appendChild(ap);c.appendChild(br)}
+ else{c.appendChild(br);c.appendChild(el("div","sub",T("refNoMore")))}
+ return c}
+function refCard(a){var r=a.referral;if(!r||!r.active)return null;if(a.ref_gate&&a.ref_gate.status!=="approved")return gateCard(r,a.ref_gate);if(!r.link)return null;var c=el("div","card ref");
  c.appendChild(el("div","nm","🎁 "+T("refT")));c.appendChild(el("div","sub",T("refD").replace("{m}",money(r.min_cents)).replace("{r}",money(r.reward_cents))));
  var lk=el("div","rlink",r.link);c.appendChild(lk);var br=el("div","rbtn"),cp=el("button","btn s",T("refCopy")),sh=el("button","btn s alt",T("refShare"));
  cp.onclick=function(){copyText(r.link).then(function(){cp.textContent=T("refCopied");setTimeout(function(){cp.textContent=T("refCopy")},1600)}).catch(function(){var g=document.createRange();g.selectNodeContents(lk);var q=window.getSelection();q.removeAllRanges();q.addRange(g)})};
