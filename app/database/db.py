@@ -259,6 +259,18 @@ class Database:
         await self._add_columns("spins", (
             ("source", "TEXT NOT NULL DEFAULT 'free'"),   # free | coin | bonus
         ))
+        # Referral approval gate: a customer sees the referral link only when approved.
+        # Old customers start at 'none' and must apply again.
+        await self._add_columns("users", (
+            ("referral_status", "TEXT NOT NULL DEFAULT 'none'"),   # none|pending|approved|rejected
+            ("web_username", "TEXT"),
+            ("referral_reject_reason", "TEXT"),
+            ("referral_attempts", "INTEGER NOT NULL DEFAULT 0"),
+        ))
+        await self._conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_web_username "
+            "ON users(lower(web_username)) "
+            "WHERE web_username IS NOT NULL AND referral_status IN ('pending', 'approved')")
         # One gateway transaction can never be credited to two deposit requests.
         await self._conn.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS ux_deposit_external "
