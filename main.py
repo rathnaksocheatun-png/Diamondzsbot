@@ -28,6 +28,7 @@ from app.services import coins as coin_service
 from app.handlers import webapp as webapp_handler
 from app.handlers import payway_admin
 from app.handlers import loyalty_admin
+from app.handlers import referral_admin
 from app.services.loyalty import watch_referral_rewards
 from app.services.bay2game import Bay2GameClient, Bay2GameError
 from app.services.catalog import watch_catalog
@@ -169,6 +170,7 @@ async def main() -> None:
     dp.include_router(live_edit.router)  # admin only: /emoji, /texts, /settext (works in any state)
     dp.include_router(wallet_admin.router)  # admin only: /addbalance, /subbalance
     dp.include_router(loyalty_admin.router)  # admin only: /referral, /levels
+    dp.include_router(referral_admin.router)  # admin only: Approve / Reject referral requests
     dp.include_router(broadcast.router)  # admin only: /broadcast (text / photo / video to all customers)
     dp.include_router(howto_video.router)  # admin only: /howtovideo (tutorial video for "How to Use")
     dp.include_router(payway_admin.router)  # admin only: /payway_test, /bakong_test
