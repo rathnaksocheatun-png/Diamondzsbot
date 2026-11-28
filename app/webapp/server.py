@@ -18,6 +18,7 @@ from app.keyboards.admin import view_order_kb
 from app.services import fulfilment
 from app.services import loyalty
 from app.services import online_payments as op
+from app.services import referral_gate
 from app.services import coins as coin_service
 from app.services import orders as order_service
 try:
@@ -309,8 +310,12 @@ async def _account(request: web.Request) -> web.Response:
         extras = await loyalty.account_extras(db, row, request.app["bot_username"])
     except Exception:
         log.exception("Could not build the level / referral info")
+    ref_gate = await referral_gate.get_state(db, user["id"])
+    if ref_gate["status"] != "approved":
+        extras = referral_gate.strip_link(extras)          # the link stays hidden until approved
     return _json({
         **extras,
+        "ref_gate": ref_gate,
         "registered": True, "tg_id": user["id"], "name": row["full_name"] or name,
         "username": row["username"] or "", "balance_cents": row["balance_cents"],
         "coins": row["coins"], "can_spin": await _can_spin(db, row),
@@ -541,6 +546,36 @@ async def _place_order(app, uid: int, product_id: int, body: dict) -> web.Respon
                   "balance_cents": row["balance_cents"] if row else None})
 
 
+# ------------------------------------------------------------- Referral approval
+async def _referral_apply(request: web.Request) -> web.Response:
+    """Customer typed their website username -> status 'pending' and the admins get Approve/Reject."""
+    app = request.app
+    user = validate_init_data(request.headers.get("X-Init-Data", ""), app["bot_token"])
+    if user is None:
+        return _fail("unauthorized", 401)
+    uid, now = user["id"], time.monotonic()
+    key = ("ref", uid)
+    recent = [x for x in app["attempts"].get(key, []) if now - x < 60]
+    if len(recent) >= 5:
+        return _fail("rate_limited", 429)
+    app["attempts"][key] = recent + [now]
+    try:
+        username = (await request.json())["web_username"]
+        if not isinstance(username, str):
+            raise ValueError
+    except Exception:
+        return _fail("bad_request", 400)
+    code, info = await referral_gate.apply(app["db"], uid, username)
+    if code != "ok":
+        return _fail(code)
+    try:
+        await notify_admins(app["bot"], app["settings"], referral_gate.admin_text(uid, info),
+                            reply_markup=referral_gate.admin_kb(uid))
+    except Exception:
+        log.exception("Referral request saved but the admin notice failed")
+    return _json({"ok": True, "status": "pending"})
+
+
 # ---------------------------------------------------------------- Lucky wheel
 # Rules: 1 free spin per day (Cambodia day, UTC+7). After that a spin costs 1 coin.
 # "Spin again" gives one extra spin that costs nothing. All random choices are made HERE.
@@ -716,6 +751,7 @@ async def start_webapp(db, bot_token: str, port: int, bot_username: str = "",
         web.get("/img/{code}", _image),
         web.get("/pimg/{pid}", _pimage),
         web.get("/api/account", _account),
+        web.post("/api/referral_apply", _referral_apply),
         web.post("/api/spin", _spin),
         web.post("/api/buycoin", _buy_coins),
     ])
