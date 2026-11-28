@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="km"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Diamond ZS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/bgart.jpg?v=%AV%" as="image">
@@ -309,6 +309,13 @@ html.spin .btn,html.spin .btn:before,html.spin .tile,html.spin .gs,html.spin #gl
 .coinchip{margin-top:0;padding:4px 12px 4px 8px;font-size:15px}
 .cn{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid #b36b00;
  background:radial-gradient(circle at 35% 30%,#fffbe0,#ffd34d 45%,#d98f00);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+/* ---- locked screen: no pinch-zoom, no sideways drag, no rubber-band ---- */
+html,body{overflow-x:hidden;width:100%;max-width:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:pan-y}
+#app{overflow-x:clip}
+.hs{touch-action:pan-x pan-y}          /* the sliding rows (game tiles) can still slide */
+.ov,.sheet{touch-action:pan-y}
+.gg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.banner,.banner div{white-space:normal;overflow-wrap:anywhere}
 </style></head><body><div id="bgart"></div><div id="shade"></div><div id="glint"></div>
 <div id="gembig"><svg viewBox="0 0 300 260" aria-hidden="true"><g transform="translate(0 12) rotate(-14 150 130)" stroke="#fff" stroke-opacity="1" stroke-width="2" stroke-linejoin="round" fill-opacity=".48"><polygon points="35,90 85,28 110,60" fill="#cfeeff"/><polygon points="85,28 150,28 110,60" fill="#7fd0ff"/><polygon points="150,28 190,60 110,60" fill="#f0fbff"/><polygon points="215,28 150,28 190,60" fill="#4aa8ff"/><polygon points="215,28 265,90 190,60" fill="#b4c8ff"/><polygon points="35,90 110,60 95,90" fill="#7f8cff"/><polygon points="110,60 95,90 150,90" fill="#a6e4ff"/><polygon points="110,60 190,60 150,90" fill="#5f9bff"/><polygon points="190,60 150,90 205,90" fill="#cfeeff"/><polygon points="190,60 265,90 205,90" fill="#7fd0ff"/><polygon points="35,90 95,90 150,235" fill="#f0fbff"/><polygon points="95,90 150,90 150,235" fill="#4aa8ff"/><polygon points="150,90 205,90 150,235" fill="#b4c8ff"/><polygon points="205,90 265,90 150,235" fill="#7f8cff"/></g>
 <g fill="#fff"><path class="st" d="M250 30l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path class="st" style="animation-delay:-1s" d="M40 60l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="st" style="animation-delay:-1.7s" d="M268 130l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="st" style="animation-delay:-.5s" d="M120 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g></svg></div>
@@ -324,7 +331,10 @@ v.src="/banner.mp4?v="+VV;b.appendChild(v);window.__hbv=v})();
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 (function(){
-var tg=window.Telegram&&window.Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}
+var tg=window.Telegram&&window.Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}try{tg.disableVerticalSwipes()}catch(e){}}
+/* block pinch-zoom (iPhone ignores user-scalable=no) */
+["gesturestart","gesturechange","gestureend"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault()},{passive:false})});
+document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 var S={home:["ទំព័រដើម","Home"],store:["ហាង","Store"],wallet:["កាបូប","Wallet"],orders:["ប្រវត្តិទិញ","Orders"],profile:["ប្រវត្តិរូប","Profile"],
  deposit:["ដាក់ប្រាក់","Deposit"],bal:["សមតុល្យ","Balance"],games:["ប្រភេទហ្គេម","Our Games"],hot:["កញ្ចប់ដែលលក់ដាច់បំផុត","Hot Packages"],
  buy:["ទិញ","Buy"],pid:["Player ID","Player ID"],sid:["Zone / Server ID","Zone / Server ID"],close:["បិទ","Close"],back:["← ត្រឡប់","← Back"],
